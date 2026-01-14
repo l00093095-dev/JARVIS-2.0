@@ -1,0 +1,109 @@
+01.14 9:07 AM
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <title>J.A.R.V.I.S. - ADMIN ZAINUL</title>
+    <style>
+        /* CSS: Jo Jarvis ko futuristic look deta hai */
+        body { background: #000; color: #00d2ff; font-family: 'Segoe UI', sans-serif; margin: 0; overflow: hidden; }
+        .dashboard { display: none; padding: 20px; grid-template-columns: 350px 1fr; gap: 20px; height: 100vh; background: radial-gradient(circle, #001a33 0%, #000 100%); }
+        .panel { border: 1px solid #00d2ff; padding: 20px; background: rgba(0, 210, 255, 0.05); border-radius: 10px; }
+        video { width: 100%; border: 1px solid #00d2ff; display: none; border-radius: 10px; }
+        input { background: rgba(0,0,0,0.7); border: 1px solid #00d2ff; color: #fff; padding: 15px; width: 70%; border-radius: 5px; }
+        .btn { background: #00d2ff; color: #000; border: none; padding: 15px 30px; cursor: pointer; font-weight: bold; border-radius: 5px; }
+        #response-box { height: 300px; overflow-y: auto; border-top: 1px solid #00d2ff; margin-top: 20px; padding: 10px; line-height: 1.6; }
+        #login-screen { position: fixed; width: 100%; height: 100%; background: #000; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 1000; }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen">
+        <h1 style="text-shadow: 0 0 10px #00d2ff;">AETHER SECURITY</h1>
+        <input type="password" id="passInput" placeholder="ENTER PASSWORD">
+        <button class="btn" onclick="login()" style="margin-top:20px;">ACCESS</button>
+    </div>
+
+    <div id="main-ui" class="dashboard">
+        <div class="panel">
+            <h2>SYSTEM LOGS</h2>
+            <div id="response-box">Admin Zainul, I am online.</div>
+        </div>
+
+        <div class="panel">
+            <h2>CONSOLE</h2>
+            <video id="jarvis-eye" autoplay playsinline></video>
+            <button class="btn" onclick="toggleCamera()" style="margin-bottom:10px;">CAMERA ON/OFF</button>
+            <hr>
+            <input type="text" id="userInput" placeholder="Ask me anything...">
+            <button class="btn" onclick="processCommand()">SEND</button>
+        </div>
+    </div>
+
+    <script>
+        const API_KEY = "DALO_APNI_AIML_KEY_HERE"; // <--- Apni AIML Key Yahan Dalein
+        const synth = window.speechSynthesis;
+
+        function login() {
+            if(document.getElementById("passInput").value.toLowerCase() === "zainul") {
+                document.getElementById("login-screen").style.display = "none";
+                document.getElementById("main-ui").style.display = "grid";
+                jarvisSpeak("Swagat hai Zainul. Main taiyaar hoon.");
+            }
+        }
+
+        async function toggleCamera() {
+            let video = document.getElementById("jarvis-eye");
+            if (video.style.display === "none" || video.style.display === "") {
+                const stream = await navigator.mediaDevices.getUserMedia({ video: true });
+                video.srcObject = stream;
+                video.style.display = "block";
+            } else {
+                video.srcObject.getTracks().forEach(t => t.stop());
+                video.style.display = "none";
+            }
+        }
+
+        function jarvisSpeak(text) {
+            document.getElementById("response-box").innerHTML = `<b>JARVIS:</b> ${text}`;
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'hi-IN'; 
+            synth.speak(utterance);
+        }
+
+        // Yeh hai woh JavaScript jo aapne puchi thi:
+        async function processCommand() {
+            let input = document.getElementById("userInput").value;
+            if(!input) return;
+
+            document.getElementById("response-box").innerHTML = "<b>JARVIS:</b> Accessing database...";
+
+            try {
+                const response = await fetch('https://api.aimlapi.com/v1/chat/completions', {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${API_KEY}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        model: 'openai/gpt-4o', 
+                        messages: [
+                            { role: 'system', content: 'You are JARVIS. Admin is Zainul. Speak in Hindi-English mix.' },
+                            { role: 'user', content: input }
+                        ]
+                    })
+                });
+
+                const data = await response.json();
+                const aiResponse = data.choices[0].message.content;
+                jarvisSpeak(aiResponse);
+
+            } catch (error) {
+                jarvisSpeak("Sir, system connect nahi ho raha. Key check karein.");
+            }
+            document.getElementById("userInput").value = "";
+        }
+    </script>
+</body>
+</html>
+
